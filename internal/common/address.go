@@ -233,6 +233,13 @@ func (c *Common) GetDialFunc(network string, timeout time.Duration) func(string)
 // Returns the first successful connection or an error wrapping the last failure.
 // Used for all outbound tunnel dials to support various load-balancing and failover strategies.
 func (c *Common) DialWithRotation(network string, timeout time.Duration) (net.Conn, error) {
+	// Strategies 1 and 2 both reduce the current index modulo the target count; with no
+	// targets that is a division by zero, i.e. a panic instead of the "nothing to dial"
+	// error every caller expects. strategy 0 survives by luck, because NextTargetIdx
+	// guards for zero itself. One guard covers all three.
+	if len(c.TargetAddrs) == 0 {
+		return nil, fmt.Errorf("DialWithRotation: no target addresses configured")
+	}
 	addrCount := len(c.TargetAddrs)
 
 	getAddr := func(i int) string {
