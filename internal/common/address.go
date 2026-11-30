@@ -45,10 +45,14 @@ func (c *Common) Resolve(network, address string) (any, error) {
 	}
 	c.DNSCacheEntries.LoadOrStore(address, entry)
 
-	if network == "tcp" {
+	switch network {
+	case "tcp":
 		return tcpAddr, nil
+	case "udp":
+		return udpAddr, nil
+	default:
+		return nil, fmt.Errorf("Resolve: unsupported network %q", network)
 	}
-	return udpAddr, nil
 }
 
 // ClearCache removes all entries from the DNS cache by iterating and deleting each cached entry.
@@ -72,10 +76,14 @@ func (c *Common) ResolveAddr(network, address string) (any, error) {
 	}
 
 	if host == "" || net.ParseIP(host) != nil {
-		if network == "tcp" {
+		switch network {
+		case "tcp":
 			return net.ResolveTCPAddr("tcp", address)
+		case "udp":
+			return net.ResolveUDPAddr("udp", address)
+		default:
+			return nil, fmt.Errorf("ResolveAddr: unsupported network %q", network)
 		}
-		return net.ResolveUDPAddr("udp", address)
 	}
 
 	return c.Resolve(network, address)
